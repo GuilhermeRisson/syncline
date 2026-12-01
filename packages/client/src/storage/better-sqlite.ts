@@ -1,68 +1,138 @@
+import type Database from "better-sqlite3";
 import type { Operation, SyncedRow } from "@syncline/core";
 import type { Storage } from "./types.js";
 
 /*
- * GUIA (semana 3)
- * --------------------------------------------------------------------------
- * Implementação do Storage com better-sqlite3 (SQLite no Node).
- * Nos testes, use new Database(":memory:") para ter um banco novo e vazio
- * em cada teste.
+ * Storage local usando better-sqlite3 (SQLite no Node).
+ * Nos testes: new BetterSqliteStorage(new Database(":memory:"))
  *
- * Passo 1: no construtor, crie as tabelas de controle (CREATE TABLE IF NOT EXISTS):
- *
- *   sync_outbox(
- *     op_id TEXT PRIMARY KEY,
- *     table_name TEXT NOT NULL,
- *     row_id TEXT NOT NULL,
- *     payload TEXT NOT NULL,          -- a Operation inteira em JSON
- *     attempts INTEGER NOT NULL DEFAULT 0,
- *     next_attempt_at INTEGER NOT NULL DEFAULT 0,
- *     created_at INTEGER NOT NULL
- *   )
- *   sync_meta(key TEXT PRIMARY KEY, value TEXT NOT NULL)
- *
- * Passo 2: as tabelas de dados (ex.: tasks). Para a v0.1, guarde cada linha
- *   numa tabela genérica, mais simples:
- *     sync_rows(table_name TEXT, id TEXT, values_json TEXT, clocks_json TEXT,
- *               deleted INTEGER, PRIMARY KEY (table_name, id))
- *   (Tabelas com colunas de verdade ficam para a v0.2. Anote isso num ADR.)
- *
- * Passo 3: implemente cada método do Storage com um SELECT/INSERT/UPDATE.
- *   - putRow: INSERT ... ON CONFLICT(table_name, id) DO UPDATE ...
- *   - pendingOps: WHERE next_attempt_at <= ? ORDER BY created_at LIMIT ?
- *   - ack: DELETE FROM sync_outbox WHERE op_id IN (...)
- *   - transaction: better-sqlite3 tem db.transaction(), mas ele é síncrono.
- *     Para a v0.1, faça BEGIN, await fn(), COMMIT (ou ROLLBACK no catch).
- *
- * Para usar a lib: import Database from "better-sqlite3";
- * Teste: crie storage/better-sqlite.test.ts e teste cada método.
+ * Tabelas:
+ *   sync_rows   -> os dados (uma linha por registro, valores em JSON)
+ *   sync_outbox -> fila do que ainda não foi enviado ao servidor
+ *   sync_meta   -> chave/valor (ex.: "cursor", "hlc")
  */
 export class BetterSqliteStorage implements Storage {
-  async getRow(_table: string, _id: string): Promise<SyncedRow | undefined> {
-    throw new Error("not implemented");
+  constructor(private readonly db: Database.Database) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS sync_rows (
+        table_name  TEXT NOT NULL,
+        id          TEXT NOT NULL,
+        values_json TEXT NOT NULL,
+        clocks_json TEXT NOT NULL,
+        deleted     INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (table_name, id)
+      );
+      CREATE TABLE IF NOT EXISTS sync_outbox (
+        op_id           TEXT PRIMARY KEY,
+        table_name      TEXT NOT NULL,
+        row_id          TEXT NOT NULL,
+        payload         TEXT NOT NULL,
+        attempts        INTEGER NOT NULL DEFAULT 0,
+        next_attempt_at INTEGER NOT NULL DEFAULT 0,
+        created_at      INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS sync_meta (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    `);
   }
-  async putRow(_table: string, _row: SyncedRow): Promise<void> {
-    throw new Error("not implemented");
+
+  async getRow(table: string, id: string): Promise<SyncedRow | undefined> {
+    const row = this.db
+      .prepare("SELECT * FROM sync_rows WHERE table_name = ? AND id = ?")
+      .get(table, id) as
+      | { id: string; values_json: string; clocks_json: string; deleted: number }
+      | undefined;
+
+    if (!row) return undefined;
+
+    return {
+      id: row.id,
+      values: JSON.parse(row.values_json),
+      clocks: JSON.parse(row.clocks_json),
+      deleted: row.deleted === 1,
+    };
   }
-  async enqueue(_op: Operation): Promise<void> {
-    throw new Error("not implemented");
+
+  async putRow(table: string, row: SyncedRow): Promise<void> {
+    this.db
+      .prepare(
+        `INSERT INTO sync_rows (table_name, id, values_json, clocks_json, deleted)
+         VALUES (?, ?, ?, ?, ?)
+         ON CONFLICT (table_name, id) DO UPDATE SET
+           values_json = excluded.values_json,
+           clocks_json = excluded.clocks_json,
+           deleted     = excluded.deleted`,
+      )
+      .run(table, row.id, JSON.stringify(row.values), JSON.stringify(row.clocks), row.deleted ? 1 : 0);
   }
-  async pendingOps(_limit: number, _now: number): Promise<Operation[]> {
-    throw new Error("not implemented");
+
+  async enqueue(op: Operation): Promise<void> {
+    this.db
+      .prepare(
+        `INSERT INTO sync_outbox (op_id, table_name, row_id, payload, created_at)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(op.opId, op.table, op.rowId, JSON.stringify(op), Date.now());
   }
-  async ack(_opIds: string[]): Promise<void> {
-    throw new Error("not implemented");
+
+  async pendingOps(limit: number, now: number): Promise<Operation[]> {
+    const rows = this.db
+      .prepare(
+        `SELECT payload FROM sync_outbox
+         WHERE next_attempt_at <= ?
+         ORDER BY created_at, rowid
+         LIMIT ?`,
+      )
+      .all(now, limit) as { payload: string }[];
+
+    return rows.map((r) => JSON.parse(r.payload) as Operation);
   }
-  async scheduleRetry(_opIds: string[], _nextAttemptAt: number): Promise<void> {
-    throw new Error("not implemented");
+
+  async ack(opIds: string[]): Promise<void> {
+    if (opIds.length === 0) return;
+    const marks = opIds.map(() => "?").join(", ");
+    this.db.prepare(`DELETE FROM sync_outbox WHERE op_id IN (${marks})`).run(...opIds);
   }
-  async getMeta(_key: string): Promise<string | undefined> {
-    throw new Error("not implemented");
+
+  async scheduleRetry(opIds: string[], nextAttemptAt: number): Promise<void> {
+    if (opIds.length === 0) return;
+    const marks = opIds.map(() => "?").join(", ");
+    this.db
+      .prepare(
+        `UPDATE sync_outbox
+         SET attempts = attempts + 1, next_attempt_at = ?
+         WHERE op_id IN (${marks})`,
+      )
+      .run(nextAttemptAt, ...opIds);
   }
-  async setMeta(_key: string, _value: string): Promise<void> {
-    throw new Error("not implemented");
+
+  async getMeta(key: string): Promise<string | undefined> {
+    const row = this.db.prepare("SELECT value FROM sync_meta WHERE key = ?").get(key) as
+      | { value: string }
+      | undefined;
+    return row?.value;
   }
-  async transaction<T>(_fn: () => Promise<T>): Promise<T> {
-    throw new Error("not implemented");
+
+  async setMeta(key: string, value: string): Promise<void> {
+    this.db
+      .prepare(
+        `INSERT INTO sync_meta (key, value) VALUES (?, ?)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
+      )
+      .run(key, value);
+  }
+
+  async transaction<T>(fn: () => Promise<T>): Promise<T> {
+    this.db.exec("BEGIN");
+    try {
+      const result = await fn();
+      this.db.exec("COMMIT");
+      return result;
+    } catch (err) {
+      this.db.exec("ROLLBACK");
+      throw err;
+    }
   }
 }
