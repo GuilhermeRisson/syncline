@@ -1,8 +1,25 @@
 {
   "name": "@syncline/server",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Express + TypeORM sync endpoints (MySQL)",
   "license": "MIT",
+  "author": "Guilherme Risson",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GuilhermeRisson/syncline.git",
+    "directory": "packages/server"
+  },
+  "homepage": "https://github.com/GuilhermeRisson/syncline#readme",
+  "keywords": [
+    "offline-first",
+    "sync",
+    "local-first",
+    "hlc",
+    "crdt",
+    "react-native",
+    "expo",
+    "typeorm"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -35,5 +52,8 @@
     "reflect-metadata": "^0.2.2",
     "supertest": "^7.0.0",
     "@types/supertest": "^6.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

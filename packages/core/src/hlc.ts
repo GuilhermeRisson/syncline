@@ -90,5 +90,5 @@ export function parse(value: HlcString): Hlc {
   if (!match) {
     throw new Error(`Formato HLC inválido: "${value}"`);
   }
-  return { wallTime: Number(match[1]), counter: Number(match[2]), nodeId: match[3] };
+  return { wallTime: Number(match[1]), counter: Number(match[2]), nodeId: match[3]! };
 }

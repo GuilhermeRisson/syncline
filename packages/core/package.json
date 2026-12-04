@@ -1,8 +1,25 @@
 {
   "name": "@syncline/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Pure TypeScript sync logic: hybrid logical clock, field-level merge, protocol types",
   "license": "MIT",
+  "author": "Guilherme Risson",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GuilhermeRisson/syncline.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/GuilhermeRisson/syncline#readme",
+  "keywords": [
+    "offline-first",
+    "sync",
+    "local-first",
+    "hlc",
+    "crdt",
+    "react-native",
+    "expo",
+    "typeorm"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -22,5 +39,8 @@
   },
   "devDependencies": {
     "fast-check": "^4.11.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

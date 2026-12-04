@@ -1,8 +1,25 @@
 {
   "name": "@syncline/client",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Offline-first sync client: outbox, push/pull loop, retry with backoff",
   "license": "MIT",
+  "author": "Guilherme Risson",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/GuilhermeRisson/syncline.git",
+    "directory": "packages/client"
+  },
+  "homepage": "https://github.com/GuilhermeRisson/syncline#readme",
+  "keywords": [
+    "offline-first",
+    "sync",
+    "local-first",
+    "hlc",
+    "crdt",
+    "react-native",
+    "expo",
+    "typeorm"
+  ],
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -24,15 +41,22 @@
     "@syncline/core": "workspace:*"
   },
   "peerDependencies": {
-    "expo-sqlite": ">=15"
+    "expo-sqlite": ">=15",
+    "better-sqlite3": ">=11"
   },
   "peerDependenciesMeta": {
     "expo-sqlite": {
+      "optional": true
+    },
+    "better-sqlite3": {
       "optional": true
     }
   },
   "devDependencies": {
     "better-sqlite3": "^12.0.0",
     "@types/better-sqlite3": "^7.6.0"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
