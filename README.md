@@ -8,6 +8,7 @@ It uses a local-first architecture, allowing applications to read and write data
 
 The synchronization engine handles duplicate operations, concurrent updates, conflict resolution and incremental data exchange, keeping multiple clients consistent without requiring the application to manage these mechanisms manually.
 
+[![CI](https://github.com/GuilhermeRisson/syncline/actions/workflows/ci.yml/badge.svg)](https://github.com/GuilhermeRisson/syncline/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/@synclinejs/client?label=%40synclinejs%2Fclient)](https://www.npmjs.com/package/@synclinejs/client)
 [![license](https://img.shields.io/npm/l/@synclinejs/client)](LICENSE)
 

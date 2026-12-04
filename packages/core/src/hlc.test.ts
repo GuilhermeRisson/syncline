@@ -30,7 +30,7 @@ describe("tick", () => {
       stamps.push(clock);
     }
     for (let i = 1; i < stamps.length; i++) {
-      expect(compare(stamps[i - 1], stamps[i])).toBeLessThan(0);
+      expect(compare(stamps[i - 1]!, stamps[i]!)).toBeLessThan(0);
     }
   });
 

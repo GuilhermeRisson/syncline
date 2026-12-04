@@ -99,13 +99,13 @@ describe("mergeRow: last-write-wins por campo (Passo 4)", () => {
 
   it("decide cada campo separado dentro da mesma op", () => {
     const current = { ...baseRow(), clocks: { title: h(100), done: h(900) } };
-    const o: Operation = { rowId: "t1", patch: { title: "Novo", done: true }, clocks: { title: h(500), done: h(500) } } as Operation;
+    const o: Operation = { opId: "op-1", table: "tasks", rowId: "t1", patch: { title: "Novo", done: true }, clocks: { title: h(500), done: h(500) } };
     const row = mergeRow(current, o);
     expect(row.values).toEqual({ title: "Novo", done: false });
   });
 
   it("lança erro se um campo do patch não tem HLC", () => {
-    const o = { rowId: "t1", patch: { done: true }, clocks: {} } as Operation;
+    const o: Operation = { opId: "op-2", table: "tasks", rowId: "t1", patch: { done: true }, clocks: {} };
     expect(() => mergeRow(baseRow(), o)).toThrow();
   });
 });
