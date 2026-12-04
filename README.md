@@ -8,7 +8,10 @@ It uses a local-first architecture, allowing applications to read and write data
 
 The synchronization engine handles duplicate operations, concurrent updates, conflict resolution and incremental data exchange, keeping multiple clients consistent without requiring the application to manage these mechanisms manually.
 
-**Current version:** `v0.1`  
+[![npm](https://img.shields.io/npm/v/@synclinejs/client?label=%40synclinejs%2Fclient)](https://www.npmjs.com/package/@synclinejs/client)
+[![license](https://img.shields.io/npm/l/@synclinejs/client)](LICENSE)
+
+**Current version:** `v0.1.0`  
 **Status:** Core, client and server implementations completed. Unit, integration and end-to-end tests passing.
 
 ## Why Syncline?
@@ -154,7 +157,15 @@ These tests execute the same operations in randomized orders to verify that the 
 
 ## Getting started
 
-> The packages are not yet published to npm. Until the first release, clone the repository and use the workspace packages directly.
+### Installation
+
+```bash
+# server
+npm install @synclinejs/server express typeorm mysql2 reflect-metadata
+
+# client
+npm install @synclinejs/client better-sqlite3
+```
 
 ### Server setup
 
@@ -313,7 +324,7 @@ The E2E suite requires a running MySQL instance and validates synchronization be
 - [x] v0.1 — Client-side synchronization engine
 - [x] v0.1 — Unit and end-to-end test coverage
 - [ ] v0.1 — Expo SQLite adapter
-- [ ] v0.1 — npm publication
+- [x] v0.1 — npm publication
 - [ ] v0.2 — Typed database tables
 - [ ] v0.2 — Custom conflict resolution hooks
 - [ ] v0.2 — React hooks
