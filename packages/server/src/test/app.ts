@@ -2,7 +2,7 @@ import express from "express";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import type { DataSource } from "typeorm";
-import type { SyncedRow } from "@syncline/core";
+import type { SyncedRow } from "@synclinejs/core";
 import { SyncRow } from "../entities/sync-row.js";
 import { createSyncRouter } from "../router.js";
 import { createTestDataSource, resetTables } from "./db.js";

@@ -163,7 +163,7 @@ Configure a TypeORM data source and mount the synchronization router.
 ```ts
 import express from "express";
 import { DataSource } from "typeorm";
-import { createSyncRouter, syncEntities } from "@syncline/server";
+import { createSyncRouter, syncEntities } from "@synclinejs/server";
 
 const dataSource = new DataSource({
   type: "mysql",
@@ -200,7 +200,7 @@ import {
   BetterSqliteStorage,
   HttpTransport,
   SyncClient,
-} from "@syncline/client";
+} from "@synclinejs/client";
 
 const storage = new BetterSqliteStorage(
   new Database("app.db")
@@ -254,9 +254,9 @@ Syncline is organized into three independent packages:
 
 | Package | Responsibility |
 |---|---|
-| `@syncline/core` | Hybrid Logical Clock, field-level conflict resolution and synchronization protocol types. Zero external dependencies. |
-| `@syncline/client` | Local outbox, push/pull synchronization, retry strategy and SQLite storage adapters. |
-| `@syncline/server` | Express synchronization endpoints, TypeORM integration and MySQL persistence. |
+| `@synclinejs/core` | Hybrid Logical Clock, field-level conflict resolution and synchronization protocol types. Zero external dependencies. |
+| `@synclinejs/client` | Local outbox, push/pull synchronization, retry strategy and SQLite storage adapters. |
+| `@synclinejs/server` | Express synchronization endpoints, TypeORM integration and MySQL persistence. |
 
 ## Design decisions
 

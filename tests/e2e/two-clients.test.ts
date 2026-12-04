@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { SyncedRow } from "@syncline/core";
-import { HttpTransport, SyncClient, type SyncClientOptions } from "@syncline/client";
+import type { SyncedRow } from "@synclinejs/core";
+import { HttpTransport, SyncClient, type SyncClientOptions } from "@synclinejs/client";
 import { createMemoryStorage } from "../../packages/client/src/test/memory-storage.js";
 import { startTestServer, type TestServer } from "../../packages/server/src/test/app.js";
 import { FakeTransport } from "./fake-transport.js";

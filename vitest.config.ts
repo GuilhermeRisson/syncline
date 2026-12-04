@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-// "source" makes workspace packages (@syncline/core...) resolve to their src/
+// "source" makes workspace packages (@synclinejs/core...) resolve to their src/
 // in tests, so you don't need to build them first.
 const conditions = ["source"];
 

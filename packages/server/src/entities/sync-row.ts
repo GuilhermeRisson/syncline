@@ -1,5 +1,5 @@
 import { Column, Entity, Index, PrimaryColumn } from "typeorm";
-import type { FieldClocks, RowValues } from "@syncline/core";
+import type { FieldClocks, RowValues } from "@synclinejs/core";
 
 /** One synced row of any table: values, per-field HLCs and tombstone. */
 @Entity("sync_rows")

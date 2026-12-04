@@ -6,7 +6,7 @@ import {
   type PushRequest,
   type PushResponse,
   type SyncedRow,
-} from "@syncline/core";
+} from "@synclinejs/core";
 import { BetterSqliteStorage } from "./storage/better-sqlite.js";
 import { SyncClient } from "./sync-client.js";
 import type { Transport } from "./transport.js";

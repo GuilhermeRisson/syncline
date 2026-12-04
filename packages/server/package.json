@@ -1,5 +1,5 @@
 {
-  "name": "@syncline/server",
+  "name": "@synclinejs/server",
   "version": "0.1.0",
   "description": "Express + TypeORM sync endpoints (MySQL)",
   "license": "MIT",
@@ -38,7 +38,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@syncline/core": "workspace:*"
+    "@synclinejs/core": "workspace:*"
   },
   "peerDependencies": {
     "express": ">=4.21",

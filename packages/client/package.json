@@ -1,5 +1,5 @@
 {
-  "name": "@syncline/client",
+  "name": "@synclinejs/client",
   "version": "0.1.0",
   "description": "Offline-first sync client: outbox, push/pull loop, retry with backoff",
   "license": "MIT",
@@ -38,7 +38,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@syncline/core": "workspace:*"
+    "@synclinejs/core": "workspace:*"
   },
   "peerDependencies": {
     "expo-sqlite": ">=15",

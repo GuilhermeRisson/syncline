@@ -2,7 +2,7 @@ import express from "express";
 import request from "supertest";
 import type { DataSource } from "typeorm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { serialize, type Operation, type PullResponse, type PushResponse } from "@syncline/core";
+import { serialize, type Operation, type PullResponse, type PushResponse } from "@synclinejs/core";
 import { createSyncRouter } from "./router.js";
 import { createTestDataSource, resetTables } from "./test/db.js";
 

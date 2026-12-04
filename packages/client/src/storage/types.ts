@@ -1,4 +1,4 @@
-import type { Operation, SyncedRow } from "@syncline/core";
+import type { Operation, SyncedRow } from "@synclinejs/core";
 
 /*
  * GUIA: já está pronto. É o "contrato" do banco local.

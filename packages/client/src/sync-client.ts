@@ -9,7 +9,7 @@ import {
   type Hlc,
   type Operation,
   type RejectedOperation,
-} from "@syncline/core";
+} from "@synclinejs/core";
 import { backoffDelay } from "./backoff.js";
 import type { Storage } from "./storage/types.js";
 import type { Transport } from "./transport.js";

@@ -1,5 +1,5 @@
-import type { PullResponse, PushRequest, PushResponse } from "@syncline/core";
-import type { Transport } from "@syncline/client";
+import type { PullResponse, PushRequest, PushResponse } from "@synclinejs/core";
+import type { Transport } from "@synclinejs/client";
 
 /*
  * Um Transport que finge ser a rede. Repassa as chamadas para o Transport de

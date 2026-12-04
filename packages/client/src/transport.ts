@@ -1,4 +1,4 @@
-import type { PullResponse, PushRequest, PushResponse } from "@syncline/core";
+import type { PullResponse, PushRequest, PushResponse } from "@synclinejs/core";
 
 /*
  * GUIA: já está pronto. É o "contrato" da parte de rede.

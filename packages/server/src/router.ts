@@ -8,7 +8,7 @@ import {
   type PushResponse,
   type RejectedOperation,
   type SyncedRow,
-} from "@syncline/core";
+} from "@synclinejs/core";
 import { SyncProcessedOp } from "./entities/sync-processed-op.js";
 import { SyncRow } from "./entities/sync-row.js";
 

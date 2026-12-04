@@ -1,4 +1,4 @@
-import type { PullResponse, PushRequest, PushResponse } from "@syncline/core";
+import type { PullResponse, PushRequest, PushResponse } from "@synclinejs/core";
 import type { Transport } from "./transport.js";
 
 export class HttpTransport implements Transport {

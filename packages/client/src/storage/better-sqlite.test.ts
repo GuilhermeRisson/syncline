@@ -1,6 +1,6 @@
 import Database from "better-sqlite3";
 import { beforeEach, describe, expect, it } from "vitest";
-import type { Operation, SyncedRow } from "@syncline/core";
+import type { Operation, SyncedRow } from "@synclinejs/core";
 import { BetterSqliteStorage } from "./better-sqlite.js";
 
 function op(opId: string, patch: Record<string, unknown> = { title: "x" }): Operation {

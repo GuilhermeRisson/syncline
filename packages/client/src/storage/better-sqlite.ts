@@ -1,5 +1,5 @@
 import type Database from "better-sqlite3";
-import type { Operation, SyncedRow } from "@syncline/core";
+import type { Operation, SyncedRow } from "@synclinejs/core";
 import type { Storage } from "./types.js";
 
 /*

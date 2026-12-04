@@ -1,5 +1,5 @@
 {
-  "name": "@syncline/core",
+  "name": "@synclinejs/core",
   "version": "0.1.0",
   "description": "Pure TypeScript sync logic: hybrid logical clock, field-level merge, protocol types",
   "license": "MIT",
