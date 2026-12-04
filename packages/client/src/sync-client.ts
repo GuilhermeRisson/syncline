@@ -1,69 +1,178 @@
+import {
+  createHlc,
+  mergeRow,
+  parse,
+  receive,
+  serialize,
+  tick,
+  type Change,
+  type Hlc,
+  type Operation,
+  type RejectedOperation,
+} from "@syncline/core";
+import { backoffDelay } from "./backoff.js";
 import type { Storage } from "./storage/types.js";
 import type { Transport } from "./transport.js";
 
-/*
- * GUIA (semana 3, depois do backoff e do better-sqlite)
- * --------------------------------------------------------------------------
- * É a classe que o app usa. Ela junta tudo: hlc + merge (core), Storage e
- * Transport.
- *
- * Estado que ela guarda no sync_meta (via storage.getMeta/setMeta):
- *   "hlc"    -> o relógio deste aparelho, serializado
- *   "cursor" -> o _seq do último pull (começa em "0")
- *
- * write(table, id, patch):
- *   1. dentro de storage.transaction:
- *   2.   avance o relógio com tick() e salve no meta
- *   3.   monte a Operation: opId = crypto.randomUUID(), clocks = o mesmo
- *        HLC serializado para cada campo do patch
- *   4.   aplique localmente: mergeRow(linha atual, op) e storage.putRow
- *   5.   storage.enqueue(op)
- *   Isso é o padrão outbox: o dado e a mensagem salvos juntos.
- *
- * remove(table, id): igual ao write, mas a Operation tem delete: true.
- *
- * sync():
- *   PUSH
- *   1. ops = storage.pendingOps(100, now)
- *   2. se tiver ops: transport.push({ clientId, ops })
- *        - deu certo: storage.ack(res.acks); trate res.rejected (por ora,
- *          ack também, e registre um aviso)
- *        - deu erro (sem rede): storage.scheduleRetry(ids, now + backoffDelay(...))
- *          e PARE aqui (sem rede, não adianta tentar o pull)
- *   PULL
- *   3. cursor = meta "cursor"
- *   4. repita: res = transport.pull(cursor, 500)
- *        para cada change: mergeRow(linha local, change convertida em op) e putRow;
- *        atualize o relógio com receive()
- *        salve cursor = res.nextCursor
- *      até res.hasMore ser false
- *
- * `now` vem das opções (padrão Date.now) para os testes controlarem o tempo.
- */
+
+const PUSH_BATCH = 100;
+const PULL_BATCH = 500;
 
 export interface SyncClientOptions {
   clientId: string;
   storage: Storage;
   transport: Transport;
-  /** Injected clock so tests control time. */
   now?: () => number;
+  backoff?: { baseMs: number; maxMs: number };
+  onRejected?: (rejected: RejectedOperation[]) => void;
+  generateId?: () => string;
 }
 
-/**
- * Public API of the client.
- */
 export class SyncClient {
-  constructor(private readonly opts: SyncClientOptions) {}
+  private readonly now: () => number;
+  private failures = 0;
 
-  async write(_table: string, _id: string, _patch: Record<string, unknown>): Promise<void> {
-    throw new Error("not implemented");
+  constructor(private readonly opts: SyncClientOptions) {
+    this.now = opts.now ?? Date.now;
   }
 
-  async remove(_table: string, _id: string): Promise<void> {
-    throw new Error("not implemented");
+  async write(table: string, id: string, patch: Record<string, unknown>): Promise<void> {
+    await this.applyLocal(table, id, patch, false);
+  }
+
+  async remove(table: string, id: string): Promise<void> {
+    await this.applyLocal(table, id, {}, true);
   }
 
   async sync(): Promise<void> {
-    throw new Error("not implemented");
+    const online = await this.push();
+    if (!online) return;
+    await this.pull();
   }
+
+  private async applyLocal(
+    table: string,
+    id: string,
+    patch: Record<string, unknown>,
+    isDelete: boolean,
+  ): Promise<void> {
+    const { storage } = this.opts;
+
+    await storage.transaction(async () => {
+      
+      const clock = tick(await this.loadClock(), this.now());
+      await this.saveClock(clock);
+
+      const hlc = serialize(clock);
+      const op: Operation = {
+        opId: this.opts.generateId?.() ?? crypto.randomUUID(),
+        table,
+        rowId: id,
+        patch,
+        clocks: Object.fromEntries(Object.keys(patch).map((campo) => [campo, hlc])),
+        ...(isDelete ? { delete: true } : {}),
+      };
+
+      const current = await storage.getRow(table, id);
+      await storage.putRow(table, mergeRow(current, op));
+      await storage.enqueue(op);
+    });
+  }
+
+  
+  private async push(): Promise<boolean> {
+    const { storage, transport, clientId } = this.opts;
+
+    while (true) {
+      const now = this.now();
+      const ops = await storage.pendingOps(PUSH_BATCH, now);
+      if (ops.length === 0) return true;
+
+      let res;
+      try {
+        res = await transport.push({ clientId, ops });
+      } catch {
+        const delay = backoffDelay(this.failures, this.opts.backoff ?? { baseMs: 1000, maxMs: 5 * 60_000 });
+        this.failures++;
+        await storage.scheduleRetry(
+          ops.map((op) => op.opId),
+          now + delay,
+        );
+        return false;
+      }
+
+      this.failures = 0;
+
+      if (res.rejected.length > 0) {
+        (this.opts.onRejected ?? ((r) => console.warn("[syncline] ops rejected", r)))(res.rejected);
+      }
+      await storage.ack([...res.acks, ...res.rejected.map((r) => r.opId)]);
+
+      await this.observe({ wallTime: res.serverTime, counter: 0, nodeId: "server" });
+
+      if (ops.length < PUSH_BATCH) return true;
+    }
+  }
+
+  private async pull(): Promise<void> {
+    const { storage, transport } = this.opts;
+    let cursor = Number((await storage.getMeta("cursor")) ?? "0");
+
+    while (true) {
+      let res;
+      try {
+        res = await transport.pull(cursor, PULL_BATCH);
+      } catch {
+        return;
+      }
+
+      await storage.transaction(async () => {
+        let latest: Hlc | undefined;
+
+        for (const change of res.changes) {
+          const local = await storage.getRow(change.table, change.row.id);
+          await storage.putRow(change.table, mergeRow(local, toOperation(change)));
+
+          for (const hlc of Object.values(change.row.clocks)) {
+            const remote = parse(hlc);
+            if (!latest || remote.wallTime > latest.wallTime ||
+                (remote.wallTime === latest.wallTime && remote.counter > latest.counter)) {
+              latest = remote;
+            }
+          }
+        }
+
+        if (latest) await this.observe(latest);
+        await storage.setMeta("cursor", String(res.nextCursor));
+      });
+
+      cursor = res.nextCursor;
+      if (!res.hasMore) return;
+    }
+  }
+
+
+  private async loadClock(): Promise<Hlc> {
+    const saved = await this.opts.storage.getMeta("hlc");
+    return saved ? parse(saved) : createHlc(this.opts.clientId, 0);
+  }
+
+  private async saveClock(clock: Hlc): Promise<void> {
+    await this.opts.storage.setMeta("hlc", serialize(clock));
+  }
+
+  private async observe(remote: Hlc): Promise<void> {
+    await this.saveClock(receive(await this.loadClock(), remote, this.now()));
+  }
+}
+
+function toOperation(change: Change): Operation {
+  return {
+    opId: `pull:${change.table}:${change.row.id}`,
+    table: change.table,
+    rowId: change.row.id,
+    patch: change.row.values,
+    clocks: change.row.clocks,
+    ...(change.row.deleted ? { delete: true } : {}),
+  };
 }
