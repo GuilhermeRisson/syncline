@@ -14,6 +14,8 @@ import type { Operation, SyncedRow } from "@synclinejs/core";
 export interface Storage {
   getRow(table: string, id: string): Promise<SyncedRow | undefined>;
   putRow(table: string, row: SyncedRow): Promise<void>;
+  /** Every row of a table that is not deleted, for listing in the app. */
+  listRows(table: string): Promise<SyncedRow[]>;
 
   enqueue(op: Operation): Promise<void>;
   /** Operations ready to send (respecting next_attempt_at). */

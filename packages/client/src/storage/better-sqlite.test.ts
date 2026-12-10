@@ -40,6 +40,17 @@ describe("rows", () => {
     expect(saved?.deleted).toBe(true);
   });
 
+  it("listRows returns the table's rows that are not deleted", async () => {
+    await storage.putRow("tasks", row);
+    await storage.putRow("tasks", { ...row, id: "row-2" });
+    await storage.putRow("tasks", { ...row, id: "row-3", deleted: true });
+    await storage.putRow("notes", { ...row, id: "note-1" });
+
+    const rows = await storage.listRows("tasks");
+    expect(rows.map((r) => r.id)).toEqual(["row-1", "row-2"]);
+    expect(rows[0]).toEqual(row);
+  });
+
   it("keeps the same id in different tables apart", async () => {
     await storage.putRow("tasks", row);
     expect(await storage.getRow("notes", "row-1")).toBeUndefined();

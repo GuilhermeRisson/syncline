@@ -249,6 +249,26 @@ const task = await storage.getRow("tasks", "t1");
 
 The synchronization process can be triggered when the application starts, when connectivity is restored or through a periodic background task.
 
+### Expo / React Native
+
+On the device, use the Expo SQLite adapter. React Native has no `crypto.randomUUID()`, so pass an id generator such as `expo-crypto`:
+
+```ts
+import * as SQLite from "expo-sqlite";
+import * as Crypto from "expo-crypto";
+import { ExpoSqliteStorage, HttpTransport, SyncClient } from "@synclinejs/client";
+
+const db = await SQLite.openDatabaseAsync("app.db");
+const storage = await ExpoSqliteStorage.open(db);
+
+const sync = new SyncClient({
+  clientId: deviceId,
+  storage,
+  transport: new HttpTransport("https://api.example.com"),
+  generateId: () => Crypto.randomUUID(),
+});
+```
+
 ## Current limitations
 
 The initial release focuses on establishing the synchronization engine and its consistency guarantees.
@@ -257,7 +277,7 @@ Some features are intentionally left for future versions:
 
 - **Generic storage model:** records are currently stored in a shared `sync_rows` table, with their values represented as JSON. Support for mapping synchronized records to strongly typed database tables is planned for v0.2.
 - **Deletion reconciliation:** once a record is deleted, its deleted state is propagated to all clients. However, its remaining historical field values are not fully reconciled.
-- **Expo SQLite adapter:** the current SQLite adapter uses `better-sqlite3` and is primarily intended for the Node.js test environment. Native Expo SQLite support is planned.
+- **Expo transactions are not exclusive:** in `expo-sqlite`, a `write()` that runs while `sync()` is applying a pull page shares that transaction. Avoid writing during a sync, or serialize the calls in the app. A built-in queue is planned.
 - **Authentication:** Syncline does not provide built-in authentication. Applications must configure their own authentication middleware before the synchronization router.
 
 ## Packages
@@ -329,7 +349,7 @@ The E2E suite requires a running MySQL instance and validates synchronization be
 - [x] v0.1 — Express server and TypeORM integration
 - [x] v0.1 — Client-side synchronization engine
 - [x] v0.1 — Unit and end-to-end test coverage
-- [ ] v0.1 — Expo SQLite adapter
+- [x] v0.1 — Expo SQLite adapter
 - [x] v0.1 — npm publication
 - [ ] v0.2 — Typed database tables
 - [ ] v0.2 — Custom conflict resolution hooks

@@ -55,6 +55,19 @@ export class BetterSqliteStorage implements Storage {
     };
   }
 
+  async listRows(table: string): Promise<SyncedRow[]> {
+    const rows = this.db
+      .prepare("SELECT * FROM sync_rows WHERE table_name = ? AND deleted = 0 ORDER BY rowid")
+      .all(table) as { id: string; values_json: string; clocks_json: string }[];
+
+    return rows.map((row) => ({
+      id: row.id,
+      values: JSON.parse(row.values_json),
+      clocks: JSON.parse(row.clocks_json),
+      deleted: false,
+    }));
+  }
+
   async putRow(table: string, row: SyncedRow): Promise<void> {
     this.db
       .prepare(
