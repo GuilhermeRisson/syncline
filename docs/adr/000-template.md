@@ -1,24 +1,20 @@
-# 001. Title
+# NNN. Título da decisão
 
-- Status: aceito
-- Data: 26/11/2026
+- Status: proposto | aceito | substituído por NNN
+- Data: DD/MM/AAAA
 
 ## Context
 
-Dois dispositivos podem editar a mesma linha enquanto estão offline. Ao sincronizarem, precisamos de uma forma combinar as alterações, garantindo que o resultado seja idêntico em todos os dispositivos e no servidor, independentemente da ordem em que as sincronizações ocorrem.
+Qual problema precisa ser resolvido e quais restrições existem.
 
 ## Decision
 
-Cada campo mantém seu próprio HLC; no momento da mesclagem, o campo com o HLC mais recente prevalece. Uma exclusão é definitiva: uma vez que uma linha é excluída, quaisquer atualizações posteriores são ignoradas.
+O que foi decidido, em poucas frases.
 
 ## Alternatives considered
 
-- LWW em nível de linha: mais simples, porém uma alteração no campo `done` (concluído) em um dispositivo apagaria uma alteração no campo `title` (título) feita em outro.
-- CRDTs (tipos de dados replicados e convergentes) por tipo de campo: permitem mesclar textos, mas são muito mais complexos do que o necessário para um aplicativo de tarefas(*to-do app*).
-- Atualização prevalece sobre exclusão: evita a perda de edições, mas faz com que itens excluídos "reapareçam" inesperadamente.
+- Alternativa: por que não foi escolhida.
 
 ## Consequences
 
-- Edições simultâneas em campos diferentes nunca geram conflito.
-- Cada campo armazena uma string HLC adicional (maior consumo de armazenamento).
-- Os valores de uma linha excluída podem divergir entre os dispositivos; isso é aceitável, uma vez que linhas excluídas nunca são exibidas. Uma eventual funcionalidade de "restauração" exigiria uma reavaliação desse ponto.
+- O que fica mais fácil, o que fica mais difícil e o que precisa ser revisto no futuro.

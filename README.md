@@ -274,7 +274,12 @@ Syncline is organized into three independent packages:
 
 Architecture and implementation decisions are documented in the project's Architecture Decision Records (ADRs).
 
-See [`docs/adr`](docs/adr).
+- [001. Field-level merge with HLC and delete-wins](docs/adr/001-merge-por-campo-com-hlc.md)
+- [002. Idempotent push with `opId`](docs/adr/002-push-idempotente-com-opid.md)
+- [003. Incremental pull with a global sequence (`_seq`)](docs/adr/003-pull-incremental-com-seq.md)
+- [004. Generic `sync_rows` table in v0.1](docs/adr/004-tabela-generica-na-v01.md)
+
+The ADRs are written in Portuguese.
 
 ## Development
 
